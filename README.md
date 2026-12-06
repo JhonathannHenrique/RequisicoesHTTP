@@ -1,45 +1,63 @@
-# 📡 HTTP API Explorer — Requisições HTTP com Flutter
+# HTTP API Explorer — Requisições HTTP com Flutter
 
-Aplicativo Flutter desenvolvido como atividade acadêmica da disciplina de **Desenvolvimento Mobile**, consumindo duas APIs públicas reais com tratamento robusto de erros de rede.
+Aplicativo Flutter que consome duas APIs públicas reais, o **ViaCEP** e a **PokeAPI**, com foco em tratamento de erros de rede.
 
----
+Projeto acadêmico: atividade da disciplina de **Desenvolvimento Mobile** do curso de Análise e Desenvolvimento de Sistemas.
 
-## 📋 Sobre o Projeto
+## APIs utilizadas
 
-Este aplicativo demonstra na prática os conceitos de:
-- Requisições HTTP com o pacote `http`
-- Serialização e deserialização de JSON (`fromJson`)
-- Tratamento de erros de rede com `try-catch`
-- Interface moderna com tema escuro e componentes reativos
+| API | Endpoint | Uso no app |
+| --- | --- | --- |
+| [ViaCEP](https://viacep.com.br/) | `https://viacep.com.br/ws/<cep>/json/` | Busca o endereço a partir de um CEP |
+| [PokeAPI](https://pokeapi.co/) | `https://pokeapi.co/api/v2/pokemon/<nome-ou-id>` | Consulta dados de um Pokémon por nome ou número |
 
----
+## Telas e funcionalidades
 
-## 🔗 APIs Utilizadas
+O app tem uma tela principal com duas abas (`TabBar`).
 
-| API | Funcionalidade |
-|-----|---------------|
-| [ViaCEP](https://viacep.com.br/) | Busca de endereço completo a partir de um CEP brasileiro |
-| [PokeAPI](https://pokeapi.co/) | Consulta de dados de Pokémon por nome ou ID |
+### Aba 1 — Consulta de CEP (ViaCEP)
 
----
+- Campo para o CEP, com validação de 8 dígitos numéricos.
+- **Busca automática** assim que o oitavo dígito é digitado (sem repetir a busca do mesmo CEP), além do botão de busca manual.
+- Preenche campos somente leitura com logradouro, bairro, cidade/UF e DDD.
+- Confirma o preenchimento com uma `SnackBar`.
+- Mensagem de erro quando o CEP é inválido ou não existe.
 
-## ✅ Requisitos Técnicos Implementados
+### Aba 2 — Pokédex Search (PokeAPI)
 
-- [x] Pacote `http` para todas as requisições HTTP
-- [x] Classe `AddressModel` com `fromJson` (ViaCEP)
-- [x] Classe `PokemonModel` com `fromJson` (PokeAPI)
-- [x] Timeout máximo de **10 segundos** por requisição
-- [x] Tratamento de `TimeoutException` (tempo limite excedido)
-- [x] Tratamento de `SocketException` (sem conexão com a internet)
-- [x] Tratamento de status HTTP diferente de 200
-- [x] Validação lógica do JSON do ViaCEP (`{"erro": true}`)
-- [x] Validação do CEP (exatamente 8 dígitos numéricos)
-- [x] `CircularProgressIndicator` durante todas as requisições
-- [x] Permissão de internet no `AndroidManifest.xml`
+- Busca por nome ou número do Pokémon (ex.: `pikachu`, `25`).
+- Mostra a arte oficial (ou o sprite padrão, se não houver), os tipos, a altura (m) e o peso (kg).
+- Barras de progresso para os atributos base: HP, Ataque, Defesa, Ataque Especial, Defesa Especial e Velocidade.
+- Gradiente de cores que muda conforme o tipo principal (grama, fogo, água, elétrico, psíquico e outros).
+- Mensagem de erro quando o Pokémon não é encontrado.
 
----
+## Erros tratados
 
-## 🗂️ Estrutura do Projeto
+Todo o tratamento fica em `lib/services/api_service.dart`, com uma hierarquia de exceções própria a partir de `NetworkException`.
+
+| Exceção | Quando acontece |
+| --- | --- |
+| `NoInternetException` | `SocketException`: aparelho sem conexão |
+| `RequestTimeoutException` | `TimeoutException`: resposta demorou mais de 10 segundos |
+| `HttpException` (própria do app) | Status HTTP diferente de 200 (ex.: 500) |
+| `AddressNotFoundException` | CEP com formato válido, mas o ViaCEP responde `{"erro": true}` |
+| `PokemonNotFoundException` | PokeAPI responde 404 |
+| `NetworkException` | CEP fora do formato, busca vazia ou erro inesperado |
+
+Em todos os casos o carregamento é encerrado e a mensagem aparece num card de erro abaixo do campo de busca. O arquivo [relatorio_erros.md](./relatorio_erros.md) detalha cada erro: por que importa, o retorno visual, um cenário real e o que aconteceria sem o tratamento.
+
+## Conceitos de Flutter praticados
+
+- **Requisições HTTP** com o pacote `http` e `timeout` de 10 segundos.
+- **Modelos com `fromJson`/`toJson`** (`AddressModel` e `PokemonModel`), incluindo leitura de JSON aninhado (sprites, tipos e atributos) e conversão de unidades.
+- **Tratamento de exceções** com `try`/`on`/`catch` e exceções personalizadas.
+- **Estado local** com `StatefulWidget` e `setState` (carregando, erro e resultado).
+- **Formulários:** `Form`, `GlobalKey<FormState>`, validação e `TextEditingController` com listener para a busca automática.
+- **Abas** com `TabController` e `SingleTickerProviderStateMixin`.
+- **Tema escuro personalizado** centralizado em `lib/theme/theme.dart`.
+- **Permissão de internet** declarada no `AndroidManifest.xml`.
+
+## Estrutura do projeto
 
 ```
 lib/
@@ -48,7 +66,7 @@ lib/
 │   ├── address_model.dart       # Modelo de endereço (ViaCEP)
 │   └── pokemon_model.dart       # Modelo de Pokémon (PokeAPI)
 ├── services/
-│   └── api_service.dart         # Serviço HTTP com tratamento de erros
+│   └── api_service.dart         # Requisições HTTP e exceções
 ├── screens/
 │   ├── home_page.dart           # Tela principal com abas
 │   ├── cep_tab.dart             # Aba de consulta de CEP
@@ -57,77 +75,27 @@ lib/
     └── theme.dart               # Tema escuro personalizado
 ```
 
----
+## Como rodar
 
-## 🚀 Como Rodar o Projeto
-
-### Pré-requisitos
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) instalado
-- Emulador Android/iOS configurado **ou** dispositivo físico conectado
-
-### Passos
+Pré-requisitos: [Flutter SDK](https://docs.flutter.dev/get-started/install) instalado e um emulador ou aparelho conectado.
 
 ```bash
-# 1. Clone o repositório
-git clone https://github.com/jhonathannHenrique/RequisicoesHTTP.git
+git clone https://github.com/JhonathannHenrique/RequisicoesHTTP.git
 cd RequisicoesHTTP
-
-# 2. Instale as dependências
 flutter pub get
-
-# 3. Execute o aplicativo
 flutter run
 ```
 
----
-
-## 📱 Funcionalidades
-
-### Aba 1 — Consulta de CEP (ViaCEP)
-- Campo de texto para digitar o CEP (8 dígitos)
-- **Preenchimento automático** ao digitar os 8 dígitos completos
-- Exibe: logradouro, bairro, cidade, estado e DDD
-- Mensagem de erro quando o CEP é inválido ou não encontrado
-- Botão de busca manual como alternativa
-
-### Aba 2 — Pokédex Search (PokeAPI)
-- Campo de pesquisa por nome ou ID do Pokémon (ex: `pikachu`, `25`)
-- Exibe imagem oficial, tipos, altura e peso
-- Barras de progresso para estatísticas base (HP, Ataque, Defesa, etc.)
-- Gradiente de cores que muda dinamicamente conforme o tipo do Pokémon
-- Mensagem de erro quando o Pokémon não é encontrado
-
----
-
-## ⚠️ Erros Tratados
-
-| Exceção | Descrição |
-|---------|-----------|
-| `SocketException` | Sem conexão com a internet |
-| `TimeoutException` | Tempo de resposta superior a 10 segundos |
-| `HttpException` | Status HTTP diferente de 200 (ex: 404, 500) |
-| `AddressNotFoundException` | CEP válido mas inexistente na base dos Correios |
-| `PokemonNotFoundException` | Pokémon não encontrado (404 da PokeAPI) |
-
-> 📄 Consulte o [relatorio_erros.md](./relatorio_erros.md) para uma descrição detalhada de cada erro, cenários reais e o impacto de não tratar cada exceção.
-
----
-
-## 🎨 Design
-
-O aplicativo foi desenvolvido com um **tema escuro premium** (Dark Mode), utilizando a paleta de cores Slate-Indigo-Purple. As principais características visuais incluem:
-- Gradientes dinâmicos por tipo de Pokémon (fogo 🔥, água 💧, grama 🌿, elétrico ⚡, etc.)
-- Cards com bordas suaves e sombras
-- Indicadores de carregamento em todas as operações assíncronas
-- Mensagens de erro estilizadas com ícones visuais
-
----
-
-## 📦 Dependências
+## Dependências
 
 ```yaml
 dependencies:
   flutter:
     sdk: flutter
+  cupertino_icons: ^1.0.8
   http: ^1.6.0
 ```
+
+---
+
+**Autor:** Jhonathan Henrique · [jhonathanhenrique.com.br](https://jhonathanhenrique.com.br) · [LinkedIn](https://www.linkedin.com/in/jhonathannhenrique/)
